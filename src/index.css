@@ -166,3 +166,5 @@ tr.current .hand-name { color: var(--accent); font-weight: 600; }
 .advice.move-call, .advice.move-check { border-left-color: var(--accent); } .advice.move-call .advice-move, .advice.move-check .advice-move { color: var(--accent); }
 .advice.move-fold { border-left-color: #e05555; } .advice.move-fold .advice-move { color: #e05555; }
 tr.made .num { color: #3fbf7f; }
+.close-tag { font-size: .65rem; font-weight: 600; text-transform: uppercase; margin-left: 10px; padding: 2px 6px; border-radius: 4px; background: #3a3320; color: var(--accent); vertical-align: middle; }
+.equity .method { margin-top: 4px; font-size: .75rem; }

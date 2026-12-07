@@ -22,7 +22,8 @@ export function PracticeView() {
   const boardFilled = board.filter((c): c is Card => c !== null);
   // Odds need 0, 3, 4 or 5 board cards. With 1-2 picked, fall back to preflop odds.
   const effectiveBoard = boardFilled.length >= 3 ? boardFilled : [];
-  const { odds, equity, loading } = useOdds(holeCards.length === 2 ? holeCards : [], effectiveBoard, opponents);
+  const histories = useMemo(() => Array.from({ length: opponents }, () => ({ raises: 0, calls: 0 })), [opponents]);
+  const { odds, equity, loading } = useOdds(holeCards.length === 2 ? holeCards : [], effectiveBoard, histories);
 
   const drawRandom = (exclude: Set<Card>, n: number) => shuffle(fullDeck().filter((c) => !exclude.has(c))).slice(0, n);
 
@@ -122,7 +123,7 @@ export function PracticeView() {
         loading={loading}
         opponents={opponents}
         stage={stage}
-        advice={odds && equity ? suggestMove({ equity: equity.win + equity.tie, opponents, toCall: 0, pot: 0 }) : null}
+        advice={odds && equity ? suggestMove({ equity: equity.equity, margin: equity.margin, opponents, toCall: 0, pot: 0 }) : null}
       />
 
       {picking && (

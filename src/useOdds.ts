@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Equity, HandOdds } from './engine/odds';
+import type { HandOdds } from './engine/odds';
+import type { EquityResult } from './engine/equity';
+import type { BettingHistory } from './engine/ranges';
 import type { Card } from './engine/cards';
 
 interface Result {
   odds: HandOdds | null;
-  equity: Equity | null;
+  equity: EquityResult | null;
   loading: boolean;
 }
 
 /** Runs the odds calculation in a Web Worker so the page never freezes. */
-export function useOdds(hole: Card[], board: Card[], opponents: number): Result {
+export function useOdds(hole: Card[], board: Card[], opponents: BettingHistory[]): Result {
   const workerRef = useRef<Worker | null>(null);
   const reqId = useRef(0);
   const [result, setResult] = useState<Result>({ odds: null, equity: null, loading: false });
@@ -25,7 +27,7 @@ export function useOdds(hole: Card[], board: Card[], opponents: number): Result 
   }, []);
 
   const valid = hole.length === 2 && board.length !== 1 && board.length !== 2;
-  const key = `${hole.join(',')}|${board.join(',')}|${opponents}`;
+  const key = `${hole.join(',')}|${board.join(',')}|${opponents.map((o) => `${o.raises}.${o.calls}`).join(',')}`;
 
   useEffect(() => {
     if (!valid) {

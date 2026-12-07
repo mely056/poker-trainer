@@ -26,6 +26,9 @@ export interface Player {
   out: boolean;
   isBot: boolean;
   difficulty?: Difficulty;
+  /** Bets/raises and calls made this hand (blinds excluded), used to estimate their range. */
+  handRaises: number;
+  handCalls: number;
   lastAction?: string;
 }
 
@@ -79,6 +82,8 @@ export function newGame(opts: NewGameOptions): GameState {
       allIn: false,
       acted: false,
       out: false,
+      handRaises: 0,
+      handCalls: 0,
     })),
     dealer: -1,
     smallBlind: opts.smallBlind,
@@ -133,6 +138,8 @@ export function startHand(prev: GameState, rng: () => number = Math.random): Gam
     p.allIn = false;
     p.acted = false;
     p.lastAction = undefined;
+    p.handRaises = 0;
+    p.handCalls = 0;
   }
   const live = s.players.filter((p) => !p.out);
   if (live.length < 2) throw new Error('Need at least 2 players with chips');
@@ -210,6 +217,7 @@ export function applyAction(prev: GameState, action: Action): GameState {
     case 'call': {
       if (toCall <= 0) throw new Error('Nothing to call');
       const a = putIn(p, toCall);
+      p.handCalls++;
       p.lastAction = p.allIn ? `All-in ${p.bet}` : `Call ${a}`;
       s.log.push(`${p.name} calls ${a}${p.allIn ? ' and is all-in' : ''}.`);
       break;
@@ -219,6 +227,7 @@ export function applyAction(prev: GameState, action: Action): GameState {
       const to = Math.min(Math.max(Math.floor(action.to), legal.minRaiseTo), legal.maxRaiseTo);
       const raiseBy = to - s.currentBet;
       const wasBet = s.currentBet === 0;
+      p.handRaises++;
       putIn(p, to - p.bet);
       if (raiseBy >= s.minRaise) {
         // A full raise reopens the betting for everyone.

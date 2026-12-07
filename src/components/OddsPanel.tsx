@@ -1,5 +1,6 @@
 import { HAND_CATEGORIES } from '../engine/evaluator';
-import type { Equity, HandOdds } from '../engine/odds';
+import type { HandOdds } from '../engine/odds';
+import type { EquityResult } from '../engine/equity';
 import type { Advice } from '../engine/advice';
 
 function pct(p: number): string {
@@ -13,23 +14,28 @@ function pct(p: number): string {
 
 interface Props {
   odds: HandOdds | null;
-  equity: Equity | null;
+  equity: EquityResult | null;
   loading: boolean;
   opponents: number;
   stage: string;
   advice?: Advice | null;
+  /** How opponents' cards were estimated, e.g. "Bruno: top 18% of hands". */
+  rangeNotes?: string[];
 }
 
 // Royal Flush down to One Pair. High Card is left out: you always have it.
 const ORDER = [9, 8, 7, 6, 5, 4, 3, 2, 1];
 
-export function OddsPanel({ odds, equity, loading, opponents, stage, advice }: Props) {
+export function OddsPanel({ odds, equity, loading, opponents, stage, advice, rangeNotes }: Props) {
   return (
     <section className={`odds-panel ${loading ? 'loading' : ''}`} aria-live="polite">
       {advice && (
         <div className={`advice move-${advice.move.toLowerCase()}`}>
           <div className="advice-label">Suggested move</div>
-          <div className="advice-move">{advice.move}</div>
+          <div className="advice-move">
+            {advice.move}
+            {advice.close && <span className="close-tag">Close call</span>}
+          </div>
           <p className="advice-reason">{advice.reason}</p>
         </div>
       )}
@@ -70,15 +76,23 @@ export function OddsPanel({ odds, equity, loading, opponents, stage, advice }: P
           </table>
           {equity && (
             <div className="equity">
-              <h3>Chance to win vs {opponents} random {opponents === 1 ? 'hand' : 'hands'}</h3>
+              <h3>Chance to win vs {opponents} {opponents === 1 ? 'opponent' : 'opponents'}</h3>
               <div className="equity-bar">
                 <div className="win" style={{ width: `${equity.win * 100}%` }} />
                 <div className="tie" style={{ width: `${equity.tie * 100}%` }} />
               </div>
               <p>
-                <strong>{pct(equity.win)}</strong> win · {pct(equity.tie)} tie · {pct(equity.lose)} lose
-                <span className="subtle"> (simulated {equity.samples.toLocaleString()} times)</span>
+                <strong>{(equity.equity * 100).toFixed(1)}%</strong>
+                {equity.tie > 0.0005 && <span className="subtle"> (includes {(equity.tie * 100).toFixed(1)}% from split pots)</span>}
               </p>
+              <p className="subtle method">
+                {equity.method === 'exact' && 'Exact: every possible opponent hand and every remaining card was checked.'}
+                {equity.method === 'table' &&
+                  `From a precomputed table of ${(equity.samples / 1e6).toFixed(0)} million deals per starting hand (±${(equity.margin * 100).toFixed(2)}%).`}
+                {equity.method === 'simulation' &&
+                  `Simulated ${equity.samples.toLocaleString()} deals, accurate to ±${(equity.margin * 100).toFixed(2)}%.`}
+              </p>
+              {rangeNotes && rangeNotes.length > 0 && <p className="subtle method">Opponents' likely cards, from their betting: {rangeNotes.join(' · ')}</p>}
             </div>
           )}
           <p className="subtle footnote">

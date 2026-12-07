@@ -3,6 +3,7 @@ import { PlayingCard } from '../components/PlayingCard';
 import { OddsPanel } from '../components/OddsPanel';
 import { useOdds } from '../useOdds';
 import { suggestMove } from '../engine/advice';
+import { describeRange } from '../engine/ranges';
 import { botAction } from '../game/bots';
 import {
   type Action,
@@ -78,7 +79,10 @@ export function PlayView() {
   const heroWonAll = !!game && game.handOver && game.players.every((p) => p.id === HERO || p.stack === 0);
   const opponentsLive = game ? game.players.filter((p) => p.id !== HERO && !p.out && !p.folded).length : 0;
   const heroInHand = !!hero && !hero.out && hero.hole.length === 2;
-  const { odds, equity, loading } = useOdds(showOdds && heroInHand && !hero!.folded ? hero!.hole : [], game?.board ?? [], Math.max(opponentsLive, 1));
+  const liveOpps = game ? game.players.filter((p) => p.id !== HERO && !p.out && !p.folded) : [];
+  const histories = liveOpps.map((p) => ({ raises: p.handRaises, calls: p.handCalls }));
+  const rangeNotes = liveOpps.map((p) => `${p.name}: ${describeRange({ raises: p.handRaises, calls: p.handCalls })}`);
+  const { odds, equity, loading } = useOdds(showOdds && heroInHand && !hero!.folded ? hero!.hole : [], game?.board ?? [], histories);
 
   if (!game) return <Setup settings={settings} setSettings={setSettings} onStart={start} />;
 
@@ -148,12 +152,13 @@ export function PlayView() {
         <OddsPanel
           odds={heroInHand && !hero!.folded ? odds : null}
           equity={equity}
+          rangeNotes={rangeNotes}
           loading={loading}
           opponents={Math.max(opponentsLive, 1)}
           stage={STREET_LABEL[game.street]}
           advice={
             heroTurn && equity && odds
-              ? suggestMove({ equity: equity.win + equity.tie, opponents: opponentsLive, toCall: legalActions(game)!.callAmount, pot: potTotal(game) })
+              ? suggestMove({ equity: equity.equity, margin: equity.margin, opponents: opponentsLive, toCall: legalActions(game)!.callAmount, pot: potTotal(game) })
               : null
           }
         />
