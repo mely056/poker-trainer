@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { PlayingCard } from '../components/PlayingCard';
 import { OddsPanel } from '../components/OddsPanel';
 import { useOdds } from '../useOdds';
-import { suggestMove } from '../engine/advice';
+import type { Spot } from '../engine/sizing';
 import { describeRange } from '../engine/ranges';
 import { botAction } from '../game/bots';
 import {
@@ -82,7 +82,21 @@ export function PlayView() {
   const liveOpps = game ? game.players.filter((p) => p.id !== HERO && !p.out && !p.folded) : [];
   const histories = liveOpps.map((p) => ({ raises: p.handRaises, calls: p.handCalls }));
   const rangeNotes = liveOpps.map((p) => `${p.name}: ${describeRange({ raises: p.handRaises, calls: p.handCalls })}`);
-  const { odds, equity, loading } = useOdds(showOdds && heroInHand && !hero!.folded ? hero!.hole : [], game?.board ?? [], histories);
+  const heroTurnNow = !!game && !game.handOver && game.players[game.toAct]?.id === HERO;
+  let spot: Spot | undefined;
+  if (game && heroTurnNow) {
+    const legal = legalActions(game)!;
+    spot = {
+      pot: potTotal(game),
+      myBet: hero!.bet,
+      currentBet: game.currentBet,
+      minRaiseTo: legal.minRaiseTo,
+      maxRaiseTo: legal.canRaise ? legal.maxRaiseTo : game.currentBet,
+      bigBlind: game.bigBlind,
+      callers: game.street === 'preflop' ? game.players.filter((p) => p.lastAction?.startsWith('Call')).length : 0,
+    };
+  }
+  const { odds, equity, advice, loading } = useOdds(showOdds && heroInHand && !hero!.folded ? hero!.hole : [], game?.board ?? [], histories, spot, hero ? { raises: hero.handRaises, calls: hero.handCalls } : undefined);
 
   if (!game) return <Setup settings={settings} setSettings={setSettings} onStart={start} />;
 
@@ -131,7 +145,7 @@ export function PlayView() {
             )}
           </div>
         ) : heroTurn ? (
-          <ActionBar game={game} onAction={(a) => setGame((g) => (g ? applyAction(g, a) : g))} />
+          <ActionBar game={game} suggestedTo={advice?.move === 'Raise' ? advice.raiseTo : undefined} onAction={(a) => setGame((g) => (g ? applyAction(g, a) : g))} />
         ) : (
           <div className="result-bar subtle">{hero!.folded ? 'You folded. ' : ''}Waiting for {game.players[game.toAct]?.name}…</div>
         )}
@@ -156,11 +170,7 @@ export function PlayView() {
           loading={loading}
           opponents={Math.max(opponentsLive, 1)}
           stage={STREET_LABEL[game.street]}
-          advice={
-            heroTurn && equity && odds
-              ? suggestMove({ equity: equity.equity, margin: equity.margin, opponents: opponentsLive, toCall: legalActions(game)!.callAmount, pot: potTotal(game) })
-              : null
-          }
+          advice={heroTurn ? advice : null}
         />
       )}
     </main>
@@ -194,23 +204,24 @@ function Seat({ p, game, pos, reveal, winner, hero }: { p: Player; game: GameSta
   );
 }
 
-function ActionBar({ game, onAction }: { game: GameState; onAction: (a: Action) => void }) {
+function ActionBar({ game, onAction, suggestedTo }: { game: GameState; onAction: (a: Action) => void; suggestedTo?: number }) {
   const legal = legalActions(game)!;
   const pot = potTotal(game);
   const potRaise = (frac: number) => Math.min(Math.max(game.currentBet + Math.round((pot + legal.callAmount) * frac), legal.minRaiseTo), legal.maxRaiseTo);
   const [amount, setAmount] = useState(legal.minRaiseTo);
   // Reset the slider when it's a new decision.
   const key = `${game.handNumber}-${game.street}-${game.currentBet}`;
-  useEffect(() => setAmount(legal.minRaiseTo), [key, legal.minRaiseTo]);
+  useEffect(() => setAmount(suggestedTo ?? legal.minRaiseTo), [key, legal.minRaiseTo, suggestedTo]);
   const presets = useMemo(
     () => [
+      ...(suggestedTo ? ([['Suggested', suggestedTo]] as const) : []),
       ['Min', legal.minRaiseTo],
       ['½ Pot', potRaise(0.5)],
       ['Pot', potRaise(1)],
       ['All-in', legal.maxRaiseTo],
     ] as const,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, legal.minRaiseTo, legal.maxRaiseTo],
+    [key, legal.minRaiseTo, legal.maxRaiseTo, suggestedTo],
   );
   const raiseWord = game.currentBet === 0 ? 'Bet' : 'Raise to';
   const allIn = amount >= legal.maxRaiseTo;

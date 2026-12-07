@@ -1,7 +1,7 @@
 import { HAND_CATEGORIES } from '../engine/evaluator';
 import type { HandOdds } from '../engine/odds';
 import type { EquityResult } from '../engine/equity';
-import type { Advice } from '../engine/advice';
+import type { SizedAdvice } from '../engine/advice';
 
 function pct(p: number): string {
   if (p <= 0) return '0%';
@@ -18,7 +18,7 @@ interface Props {
   loading: boolean;
   opponents: number;
   stage: string;
-  advice?: Advice | null;
+  advice?: SizedAdvice | null;
   /** How opponents' cards were estimated, e.g. "Bruno: top 18% of hands". */
   rangeNotes?: string[];
 }
@@ -33,7 +33,7 @@ export function OddsPanel({ odds, equity, loading, opponents, stage, advice, ran
         <div className={`advice move-${advice.move.toLowerCase()}`}>
           <div className="advice-label">Suggested move</div>
           <div className="advice-move">
-            {advice.move}
+            {advice.label ?? advice.move}
             {advice.close && <span className="close-tag">Close call</span>}
           </div>
           <p className="advice-reason">{advice.reason}</p>

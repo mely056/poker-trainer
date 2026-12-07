@@ -4,7 +4,6 @@ import { PlayingCard } from '../components/PlayingCard';
 import { OddsPanel } from '../components/OddsPanel';
 import { CardPicker } from '../components/CardPicker';
 import { useOdds } from '../useOdds';
-import { suggestMove } from '../engine/advice';
 
 type Slot = Card | null;
 type Target = { kind: 'hole' | 'board'; index: number } | null;
@@ -23,7 +22,7 @@ export function PracticeView() {
   // Odds need 0, 3, 4 or 5 board cards. With 1-2 picked, fall back to preflop odds.
   const effectiveBoard = boardFilled.length >= 3 ? boardFilled : [];
   const histories = useMemo(() => Array.from({ length: opponents }, () => ({ raises: 0, calls: 0 })), [opponents]);
-  const { odds, equity, loading } = useOdds(holeCards.length === 2 ? holeCards : [], effectiveBoard, histories);
+  const { odds, equity, advice, loading } = useOdds(holeCards.length === 2 ? holeCards : [], effectiveBoard, histories, null);
 
   const drawRandom = (exclude: Set<Card>, n: number) => shuffle(fullDeck().filter((c) => !exclude.has(c))).slice(0, n);
 
@@ -123,7 +122,7 @@ export function PracticeView() {
         loading={loading}
         opponents={opponents}
         stage={stage}
-        advice={odds && equity ? suggestMove({ equity: equity.equity, margin: equity.margin, opponents, toCall: 0, pot: 0 }) : null}
+        advice={odds ? advice : null}
       />
 
       {picking && (
