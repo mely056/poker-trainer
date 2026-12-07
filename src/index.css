@@ -156,3 +156,13 @@ tr.current .hand-name { color: var(--accent); font-weight: 600; }
 .presets .btn { flex: 1; }
 .toggle { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: .9rem; cursor: pointer; }
 .log { background: var(--panel); border-radius: 10px; padding: 10px 10px 10px 34px; margin-top: 10px; max-height: 220px; overflow: auto; font-size: .85rem; color: var(--muted); }
+
+/* Suggested move */
+.advice { border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; background: var(--panel-2); border-left: 5px solid var(--muted); }
+.advice-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.advice-move { font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+.advice-reason { margin: 4px 0 0; font-size: .85rem; color: #cfdcd4; }
+.advice.move-raise { border-left-color: #3fbf7f; } .advice.move-raise .advice-move { color: #3fbf7f; }
+.advice.move-call, .advice.move-check { border-left-color: var(--accent); } .advice.move-call .advice-move, .advice.move-check .advice-move { color: var(--accent); }
+.advice.move-fold { border-left-color: #e05555; } .advice.move-fold .advice-move { color: #e05555; }
+tr.made .num { color: #3fbf7f; }

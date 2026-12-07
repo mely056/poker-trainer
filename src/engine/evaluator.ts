@@ -28,8 +28,10 @@ function straightHigh(mask: number): number {
   return -1;
 }
 
+/** Append the `n` highest ranks in `mask` to `out`. */
 function topRanks(mask: number, n: number, out: number[]): void {
-  for (let r = 12; r >= 0 && out.length < n; r--) if (mask & (1 << r)) out.push(r);
+  const target = out.length + n;
+  for (let r = 12; r >= 0 && out.length < target; r--) if (mask & (1 << r)) out.push(r);
 }
 
 function encode(cat: number, ranks: number[]): number {
@@ -126,4 +128,52 @@ export function evaluate(cards: ArrayLike<Card>, len = cards.length): number {
   }
   topRanks(rankMask, 5, out);
   return encode(0, out);
+}
+
+const fRank = new Int8Array(13);
+const fSuit = new Int8Array(4);
+const fSuitMask = new Int32Array(4);
+
+/**
+ * Bitmask of every hand type present in these cards (bit c set = category c is present),
+ * regardless of whether a better hand also exists. E.g. a full house also has bits for
+ * one pair, two pair and three of a kind. Bit 0 (high card) is always set.
+ */
+export function handFlags(cards: ArrayLike<Card>, len = cards.length): number {
+  fRank.fill(0);
+  fSuit.fill(0);
+  fSuitMask.fill(0);
+  let rankMask = 0;
+  for (let i = 0; i < len; i++) {
+    const c = cards[i];
+    const r = c >> 2;
+    const s = c & 3;
+    fRank[r]++;
+    fSuit[s]++;
+    fSuitMask[s] |= 1 << r;
+    rankMask |= 1 << r;
+  }
+  let pairs = 0; // ranks with 2+ cards
+  let trips = 0; // ranks with 3+ cards
+  let quads = false;
+  for (let r = 0; r < 13; r++) {
+    if (fRank[r] >= 2) pairs++;
+    if (fRank[r] >= 3) trips++;
+    if (fRank[r] === 4) quads = true;
+  }
+  let f = 1;
+  if (pairs >= 1) f |= 1 << 1;
+  if (pairs >= 2) f |= 1 << 2;
+  if (trips >= 1) f |= 1 << 3;
+  if (straightHigh(rankMask) >= 0) f |= 1 << 4;
+  if (trips >= 1 && pairs >= 2) f |= 1 << 6;
+  if (quads) f |= 1 << 7;
+  for (let s = 0; s < 4; s++) {
+    if (fSuit[s] < 5) continue;
+    f |= 1 << 5;
+    const sf = straightHigh(fSuitMask[s]);
+    if (sf >= 0) f |= 1 << 8;
+    if ((fSuitMask[s] & 0b1111100000000) === 0b1111100000000) f |= 1 << 9;
+  }
+  return f;
 }

@@ -4,6 +4,7 @@ import { PlayingCard } from '../components/PlayingCard';
 import { OddsPanel } from '../components/OddsPanel';
 import { CardPicker } from '../components/CardPicker';
 import { useOdds } from '../useOdds';
+import { suggestMove } from '../engine/advice';
 
 type Slot = Card | null;
 type Target = { kind: 'hole' | 'board'; index: number } | null;
@@ -115,7 +116,14 @@ export function PracticeView() {
         </div>
       </section>
 
-      <OddsPanel odds={odds} equity={equity} loading={loading} opponents={opponents} stage={stage} />
+      <OddsPanel
+        odds={odds}
+        equity={equity}
+        loading={loading}
+        opponents={opponents}
+        stage={stage}
+        advice={odds && equity ? suggestMove({ equity: equity.win + equity.tie, opponents, toCall: 0, pot: 0 }) : null}
+      />
 
       {picking && (
         <CardPicker

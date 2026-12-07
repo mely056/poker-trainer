@@ -1,11 +1,18 @@
 import { type Card, fullDeck } from './cards';
-import { categoryOf, evaluate, HAND_CATEGORIES } from './evaluator';
+import { categoryOf, evaluate, handFlags, HAND_CATEGORIES } from './evaluator';
 
 export interface HandOdds {
   /** Probability (0..1) that each category is your best hand once all 5 board cards are out. */
   exact: number[];
   /** Probability that you finish with this category or better. */
   orBetter: number[];
+  /**
+   * Probability (0..1) that you will HAVE each hand type by the river (counting hands you
+   * already have as 100%), whether or not you also end up with something better.
+   */
+  makes: number[];
+  /** Hand types you already have with the cards showing now. */
+  made: boolean[];
   /** Your best hand category right now (null before the flop). */
   current: number | null;
   /** Number of run-outs enumerated. */
@@ -28,6 +35,7 @@ export function handOdds(hole: Card[], board: Card[]): HandOdds {
   hand.set(hole, 0);
   hand.set(board, 2);
   const counts = new Float64Array(10);
+  const makeCounts = new Float64Array(10);
   const n = remaining.length;
   let runouts = 0;
 
@@ -37,6 +45,8 @@ export function handOdds(hole: Card[], board: Card[]): HandOdds {
   while (true) {
     for (let i = 0; i < need; i++) hand[2 + board.length + i] = remaining[idx[i]];
     counts[categoryOf(evaluate(hand, 7))]++;
+    const f = handFlags(hand, 7);
+    for (let c = 0; c < 10; c++) if (f & (1 << c)) makeCounts[c]++;
     runouts++;
     let i = need - 1;
     while (i >= 0 && idx[i] === n - need + i) i--;
@@ -54,7 +64,10 @@ export function handOdds(hole: Card[], board: Card[]): HandOdds {
     orBetter[c] = Math.min(1, acc);
   }
   const current = board.length >= 3 ? categoryOf(evaluate([...hole, ...board])) : null;
-  return { exact, orBetter, current, runouts };
+  const nowFlags = handFlags([...hole, ...board]);
+  const made = Array.from({ length: 10 }, (_, c) => (nowFlags & (1 << c)) !== 0);
+  const makes = Array.from(makeCounts, (c) => c / runouts);
+  return { exact, orBetter, makes, made, current, runouts };
 }
 
 export interface Equity {

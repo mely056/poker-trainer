@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { PlayingCard } from '../components/PlayingCard';
 import { OddsPanel } from '../components/OddsPanel';
 import { useOdds } from '../useOdds';
+import { suggestMove } from '../engine/advice';
 import { botAction } from '../game/bots';
 import {
   type Action,
@@ -150,6 +151,11 @@ export function PlayView() {
           loading={loading}
           opponents={Math.max(opponentsLive, 1)}
           stage={STREET_LABEL[game.street]}
+          advice={
+            heroTurn && equity && odds
+              ? suggestMove({ equity: equity.win + equity.tie, opponents: opponentsLive, toCall: legalActions(game)!.callAmount, pot: potTotal(game) })
+              : null
+          }
         />
       )}
     </main>
